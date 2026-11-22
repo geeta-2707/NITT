@@ -1,0 +1,427 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SALESMAN
+  ADMIN
+  PRODUCTION_SUPERVISOR
+  AUDITOR
+  OWNER
+}
+
+enum OrderStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  INVOICED
+  PARTIALLY_DISPATCHED
+  DISPATCHED
+  CANCELLED
+}
+
+enum StockKind {
+  RAW
+  PACKAGING
+  FINISHED
+}
+
+enum MovementType {
+  OPENING_STOCK
+  PURCHASE_RECEIPT
+  PRODUCTION_ISSUE
+  PRODUCTION_OUTPUT
+  DISPATCH
+  SALES_RETURN
+  PRODUCTION_WASTAGE
+  DAMAGE
+  ADJUSTMENT
+}
+
+model User {
+  id String @id @default(cuid())
+
+  name String
+
+  email String @unique
+
+  passwordHash String
+
+  role Role
+
+  active Boolean @default(true)
+
+  createdAt         DateTime        @default(now())
+  orders            SalesOrder[]
+  runs              ProductionRun[]
+  movements         StockMovement[]
+  assignedCustomers Customer[]      @relation("CustomerSalesman")
+}
+
+model Customer {
+  id String @id @default(cuid())
+
+  name String
+
+  type String
+
+  gstin String?
+
+  address String
+
+  state String
+
+  stateCode String
+
+  phone String?
+
+  email String?
+
+  creditLimit        Decimal      @default(0)
+  assignedSalesmanId String?
+  assignedSalesman   User?        @relation("CustomerSalesman", fields: [assignedSalesmanId], references: [id])
+  orders             SalesOrder[]
+  invoices           Invoice[]
+  payments           Payment[]
+}
+
+model Supplier {
+  id String @id @default(cuid())
+
+  name String
+
+  gstin String?
+
+  phone String?
+
+  email String?
+
+  address String
+
+  state String
+
+  stateCode String
+  purchases Purchase[]
+}
+
+model Product {
+  id String @id @default(cuid())
+
+  name String
+
+  sku String @unique
+
+  description String?
+
+  category String
+
+  packSize String
+
+  hsnCode String
+
+  gstPercent Decimal @default(5)
+
+  sellingPricePaisa Int
+
+  uom String @default("packet")
+
+  active       Boolean          @default(true)
+  bom          Bom?
+  movements    StockMovement[]
+  orderItems   SalesOrderItem[]
+  invoiceItems InvoiceItem[]
+  runs         ProductionRun[]
+}
+
+model Material {
+  id String @id @default(cuid())
+
+  name String
+
+  sku String @unique
+
+  unit String
+
+  openingQty Decimal @default(0)
+
+  reorderLevel Decimal @default(0)
+
+  purchaseRatePaisa Int @default(0)
+
+  kind          StockKind
+  movements     StockMovement[]
+  purchaseItems PurchaseItem[]
+  bomItems      BomItem[]
+  consumptions  ProductionConsumption[]
+}
+
+model Bom {
+  id String @id @default(cuid())
+
+  productId String  @unique
+  product   Product @relation(fields: [productId], references: [id])
+
+  version Int @default(1)
+
+  batchSize Decimal
+
+  expectedOutput Decimal
+
+  yieldPercent Decimal @default(100)
+
+  effectiveDate DateTime        @default(now())
+  items         BomItem[]
+  runs          ProductionRun[]
+}
+
+model BomItem {
+  id String @id @default(cuid())
+
+  bomId String
+  bom   Bom    @relation(fields: [bomId], references: [id])
+
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+
+  quantity Decimal
+
+  unit String
+}
+
+model Purchase {
+  id String @id @default(cuid())
+
+  number String @unique
+
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+
+  date DateTime @default(now())
+
+  posted Boolean        @default(false)
+  items  PurchaseItem[]
+}
+
+model PurchaseItem {
+  id String @id @default(cuid())
+
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id])
+
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+
+  quantity Decimal
+
+  ratePaisa Int
+}
+
+model SalesOrder {
+  id String @id @default(cuid())
+
+  number String @unique
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  salesmanId String
+  salesman   User   @relation(fields: [salesmanId], references: [id])
+
+  status OrderStatus @default(DRAFT)
+
+  rejectionReason String?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime         @updatedAt
+  items     SalesOrderItem[]
+  invoice   Invoice?
+}
+
+model SalesOrderItem {
+  id String @id @default(cuid())
+
+  orderId String
+  order   SalesOrder @relation(fields: [orderId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  quantity Int
+
+  unitPricePaisa Int
+}
+
+model Invoice {
+  id String @id @default(cuid())
+
+  number String @unique
+
+  financialYear String
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  orderId String     @unique
+  order   SalesOrder @relation(fields: [orderId], references: [id])
+
+  date DateTime @default(now())
+
+  taxablePaisa Int
+
+  cgstPaisa Int
+
+  sgstPaisa Int
+
+  igstPaisa Int
+
+  totalPaisa Int
+  items      InvoiceItem[]
+  payments   Payment[]
+}
+
+model InvoiceItem {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  description String
+
+  hsnCode String
+
+  quantity Int
+
+  unitPricePaisa Int
+
+  taxablePaisa Int
+
+  gstPercent Decimal
+}
+
+model ProductionRun {
+  id String @id @default(cuid())
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  bomId String
+  bom   Bom    @relation(fields: [bomId], references: [id])
+
+  supervisorId String
+  supervisor   User   @relation(fields: [supervisorId], references: [id])
+
+  batchSize Decimal
+
+  expectedOutput Decimal
+
+  actualGood Int
+
+  wastage Decimal
+
+  damagedPackaging Decimal
+
+  labourPaisa Int
+
+  energyPaisa Int
+
+  overheadPaisa Int
+
+  createdAt    DateTime                @default(now())
+  consumptions ProductionConsumption[]
+}
+
+model ProductionConsumption {
+  id String @id @default(cuid())
+
+  runId String
+  run   ProductionRun @relation(fields: [runId], references: [id])
+
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+
+  plannedQty Decimal
+
+  actualQty Decimal
+
+  unit String
+
+  ratePaisa Int
+}
+
+model StockMovement {
+  id String @id @default(cuid())
+
+  kind StockKind
+
+  materialId String?
+  material   Material? @relation(fields: [materialId], references: [id])
+
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id])
+
+  movement MovementType
+
+  quantity Decimal
+
+  unit String
+
+  sourceType String
+
+  referenceId String
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  notes String?
+
+  createdAt DateTime @default(now())
+
+  @@index([kind, materialId, createdAt])
+  @@index([productId, createdAt])
+}
+
+model Payment {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  amountPaisa Int
+
+  mode String
+
+  date DateTime @default(now())
+
+  reference String?
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  userId String
+
+  action String
+
+  entity String
+
+  entityId String
+
+  details Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
