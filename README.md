@@ -42,7 +42,7 @@ Five roles are implemented, matching the enumerated roles in the assignment desp
 
 ## Benchmark and methods
 
-`npm run db:seed` repeatably creates Murukku 200 g, ₹50 pre-tax price, 5% GST, Tamil Nadu and Karnataka customers, BOM, opening balances, 50 finished packets, and the 60 kg flour receipt at ₹45/kg. Use the production UI with 40 kg flour, 10.5 L oil, 1.2 kg spice; record 188 good packets; submit and invoice/dispatch Retailer A's 150 packets, and post ₹4,000 payment. This seeds the scenario, not the full end-to-end run.
+`npm run db:seed` repeatably creates the exact Murukku 200 g benchmark plus illustrative Mixture 200 g, Potato Chips 100 g, and Mysore Pak 200 g catalog products, sample BOMs and opening finished stock. Only the Murukku recipe and prices are assignment benchmark data; other products, BOMs, costs and stock are illustrative demo assumptions that should be replaced with factory-approved values. Seed also creates 5% GST, Tamil Nadu and Karnataka customers, opening balances, 50 finished Murukku packets, and the 60 kg flour receipt at ₹45/kg. Use the production UI with 40 kg flour, 10.5 L oil, 1.2 kg spice; record 188 good packets; submit and invoice/dispatch Retailer A's 150 packets, and post ₹4,000 payment. This seeds the scenario, not the full end-to-end run.
 
 Expected arithmetic: yield `(188-200)/200 = -6%`; oil `(10.5-10)/10 = +5%`; flour `100+60-40=120 kg`; oil `30-10.5=19.5 L`; goods `50+188=238`, then `238-150=88`, so 120 requested means 32 short. Invoice ₹7,500 taxable, ₹187.50 each CGST/SGST, ₹7,875 total, ₹3,875 outstanding. Pouches closing at 306 means 194 pouches used (188 good plus six damaged); nine cartons leaves 21.
 
