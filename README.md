@@ -48,7 +48,7 @@ Expected arithmetic: yield `(188-200)/200 = -6%`; oil `(10.5-10)/10 = +5%`; flou
 
 Ledger balance is opening movement plus signed receipts, issues, output and dispatch. Quantities are decimal values with explicit units, with no cross-unit conversion implied. Money is integer paisa. Production formula scales BOM quantity by requested batch/BOM batch. GST is assumed 5% per benchmark; same-state supplies split the total tax equally between CGST/SGST, inter-state uses IGST. This is an exercise prototype, not GST portal integration.
 
-Weighted-average costing is not yet implemented in purchase posting; current material rate is a configured rate. Run-cost persistence and cost-per-packet reporting remain outstanding.
+Purchase posting updates the material rate using weighted-average costing from on-hand quantity/rate plus incoming quantity/rate, rounded to the nearest paisa. The benchmark flour rate becomes approximately ?43.13/kg after 100 kg at ?42/kg plus a 60 kg purchase at ?45/kg. Run-cost persistence and cost-per-packet reporting remain outstanding.
 
 ## API
 
@@ -64,6 +64,7 @@ All endpoints except health and login require `Authorization: Bearer <token>`.
 | `POST /api/orders/:id/approve`, `/reject` | Admin | Review order |
 | `POST /api/orders/:id/invoice`, `/dispatch` | Admin | Invoice and dispatch |
 | `GET /api/materials`, `/api/inventory` | Admin/owner/auditor/supervisor | Stock data |
+| `POST /api/purchases` | Admin/supervisor | Post receipts and weighted-average rate |
 | `POST /api/production` | Admin/supervisor | Post production |
 | `POST /api/invoices/:id/payments` | Admin | Record partial payment |
 | `GET /api/reports/sales?from=&to=` | Admin/owner/auditor | Sales register |
